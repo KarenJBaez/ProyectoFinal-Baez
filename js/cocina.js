@@ -7,7 +7,7 @@ export function renderCocina() {
     <div class="row row-cols-1 row-cols-md-3 g-4 card_container mt-2"></div>
   `;
 
-  fetch('./Js/data/cocina.json')
+  fetch('./js/data/cocina.json')
     .then(res => res.json())
     .then(productos => {
       const contenedor = document.querySelector('.card_container');
@@ -21,8 +21,8 @@ export function renderCocina() {
             <div class="card-body d-flex flex-column">
               <h5 class="card-title">${producto.nombre}</h5>
               <p class="card-text">${producto.descripcion}</p>
-              <p class="fw-bold mt-auto">$${producto.precio}</p>
-              <button class="btn btn-primary agregar-carrito">Agregar al carrito</button>
+              <p class="fw-bold mt-auto mb-2">$${producto.precio}</p>
+              <button type="button" class="btn btn-primary agregar-carrito btn-agregar-carrito w-100">Agregar al carrito</button>
             </div>
           </div>
         `;
