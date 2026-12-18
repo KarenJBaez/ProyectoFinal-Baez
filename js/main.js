@@ -1,74 +1,28 @@
-import { renderHome } from './home.js';
-import { renderCocina } from './cocina.js';
-import { renderProductos } from './productos.js';
-import { renderConocenos } from './conocenos.js';
-import { renderContactanos } from './contactanos.js';
-import { renderCarrito } from './carrito.js';
-import { renderBano } from './bano.js';
-import { renderHabitacion } from './habitacion.js';
-import { renderAberturas } from './aberturas.js';
-import { renderOficina } from './oficina.js';
-import { renderOtros } from './otros.js';
-
-document.addEventListener('DOMContentLoaded', () => {
-  const links = document.querySelectorAll('a[data-seccion]');
-  const main = document.getElementById('main-content');
-
-  // Mostrar sección por defecto (Inicio)
-  renderHome();
-
-  // Manejo de navegación
-  links.forEach(link => {
-    link.addEventListener('click', e => {
-      e.preventDefault();
-      const seccion = link.dataset.seccion;
-      cargarSeccion(seccion);
-    });
-  });
-
-  // Botón flotante del carrito
-  document.getElementById('ver-carrito').addEventListener('click', () => {
-    renderCarrito(); // Llama a la función que rellena el modal
-    const modal = new bootstrap.Modal(document.getElementById('modal-carrito'));
-    modal.show();
-  });
-});
-
-function cargarSeccion(seccion) {
-  switch (seccion) {
-    case 'home':
-      renderHome();
-      break;
-    case 'cocina':
-      renderCocina();
-      break;
-    case 'productos':
-      renderProductos();
-      break;
-    case 'bano':
-      renderBano();
-      break;
-    case 'habitacion':
-      renderHabitacion();
-      break;
-    case 'aberturas':
-      renderAberturas();
-      break;
-    case 'oficina':
-      renderOficina();
-      break;
-    case 'otros':
-      renderOtros();
-      break;
-    case 'conocenos':
-      renderConocenos();
-      break;
-    case 'contactanos':
-      renderContactanos();
-      break;
-    default:
-      renderHome();
-  }
-}
-
-window.cargarSeccion = cargarSeccion;
+import {money,readStorage,writeStorage,normalizeCart,changeQuantity,subtotal} from './carrito.js';
+const $=s=>document.querySelector(s);
+const main=$('main');
+const categories=[['cocina','Cocinas','./IMG/1.png'],['living','Living','./IMG/rack 2.png'],['habitacion','Dormitorios','./IMG/Vestidor 1.jpg'],['bano','Baños','./IMG/Vanitory 1.png'],['oficina','Oficinas','./IMG/escritorio 1.jpg'],['aberturas','Aberturas','./IMG/Puerta 1.png']];
+const categoryLabel=key=>categories.find(c=>c[0]===key)?.[1]||'';
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let products=[],cart=[],favorites=[],filter='todos',query='',sort='default',quote='';
+let toastTimer,previousRoute;
+const route=()=>['inicio','productos','cocina','conocenos','contacto','favoritos'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+const productById=id=>products.find(p=>String(p.id)===String(id));
+const notify=message=>{const box=$('#toast');box.textContent=message;box.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('visible'),2800);};
+function save(){writeStorage('aa-cart-v2',cart);writeStorage('aa-favorites-v2',favorites);$('#cart-count').textContent=cart.reduce((a,c)=>a+c.quantity,0);$('#favorite-count').textContent=favorites.length;}
+const card=(p,purchasable=false)=>`<article class="product-card"><div class="product-photo"><button class="photo-link" data-detail="${esc(p.id)}" aria-label="Ver ${esc(p.nombre)}"><img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy"></button><button class="heart ${favorites.includes(String(p.id))?'selected':''}" data-favorite="${esc(p.id)}" aria-pressed="${favorites.includes(String(p.id))}" aria-label="Favorito: ${esc(p.nombre)}">${favorites.includes(String(p.id))?'♥':'♡'}</button></div><div class="product-body"><span class="eyebrow">${categoryLabel(p.category)}</span><h3>${esc(p.nombre)}</h3><p>${esc(p.descripcion)}</p><div class="product-bottom"><strong>${purchasable&&p.precio?money(p.precio):'A medida'}</strong><button class="text-button" data-${purchasable&&p.precio?'add':'detail'}="${esc(p.id)}">${purchasable&&p.precio?'Agregar +':'Ver detalle →'}</button></div></div></article>`;
+function home(){return `<section class="hero"><div class="hero-inner"><span class="eyebrow">Muebles & diseño</span><h1>Espacios que<br>se sienten <em>tuyos.</em></h1><p>Diseño pensado para vos. Descubrí mobiliario funcional, materiales cálidos y soluciones a medida.</p><a class="button light" href="#productos">Explorar colecciones <span>↗</span></a></div></section><section class="section"><div class="section-heading"><div><span class="eyebrow">Encontrá tu estilo</span><h2>Un espacio, infinitas posibilidades.</h2></div><a class="text-link" href="#productos">Ver todo →</a></div><div class="category-grid">${categories.map(([id,label,img])=>`<button class="category-card" data-category="${id}"><img src="${img}" alt="" loading="lazy"><span>${label}<b>↗</b></span></button>`).join('')}</div></section><section class="section featured"><div class="section-heading"><div><span class="eyebrow">Colección cocina</span><h2>El corazón de tu hogar.</h2></div><a class="text-link" href="#cocina">Ver cocinas →</a></div><div class="product-grid">${products.filter(p=>p.category==='cocina').slice(0,3).map(p=>card(p)).join('')}</div></section><section class="editorial section"><img src="./IMG/hero-armando.webp" alt="Interior de cocina en madera natural" loading="lazy"><div><span class="eyebrow">Hecho para tu espacio</span><h2>Lo imaginás.<br>Lo diseñamos.</h2><p>Elegí medidas, materiales y terminaciones para empezar a definir tu próximo mueble.</p><a class="button" href="#conocenos">Descubrir diseño a medida ↗</a></div></section>`;}
+function catalog(kind){const kitchen=kind==='cocina',saved=kind==='favoritos';return `<section class="section page"><div class="page-heading"><span class="eyebrow">Armando Arte</span><h1>${kitchen?'Cocinas':saved?'Tus favoritos':'Colecciones'}</h1><p>${kitchen?'Explorá modelos y armá tu bolsa. Precios de demostración en ARS.':saved?'Tus ideas guardadas en este navegador.':'Encontrá inspiración para cada ambiente y personalizá tu elección.'}</p></div><div class="toolbar"><label class="search">Buscar <input id="search" type="search" placeholder="Ej. bajo mesada" value="${esc(query)}"></label><label>Ordenar <select id="sort"><option value="default">Destacados</option><option value="az" ${sort==='az'?'selected':''}>Nombre A–Z</option><option value="za" ${sort==='za'?'selected':''}>Nombre Z–A</option></select></label></div>${!kitchen?`<div class="filters" aria-label="Filtrar por ambiente">${[['todos','Todos'],...categories.map(c=>c.slice(0,2))].map(([key,name])=>`<button class="chip ${filter===key?'active':''}" data-filter="${key}" aria-pressed="${filter===key}">${name}</button>`).join('')}</div>`:''}<div id="results" class="results" aria-live="polite"></div><div class="product-grid" id="product-grid"></div></section>`;}
+function updateCatalog(){const kind=route();if(!$('#product-grid'))return;let list=products.filter(p=>(kind!=='cocina'||p.category==='cocina')&&(kind!=='favoritos'||favorites.includes(String(p.id)))&&(kind==='cocina'||filter==='todos'||p.category===filter)&&[p.nombre,p.descripcion,categoryLabel(p.category)].join(' ').toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es').trim()));if(sort!=='default')list.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')*(sort==='az'?1:-1));$('#results').textContent=`${list.length} ${list.length===1?'producto':'productos'}`;$('#product-grid').innerHTML=list.length?list.map(p=>card(p,kind==='cocina')).join(''):'<div class="empty"><h3>No encontramos productos</h3><p>Probá otro nombre o categoría.</p><button class="button" data-reset>Restablecer filtros</button></div>';document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===filter);b.setAttribute('aria-pressed',b.dataset.filter===filter);});}
+function studio(){return `<section class="section page editorial"><img src="./IMG/hero-armando.webp" alt="Cocina contemporánea con madera natural"><div><span class="eyebrow">Diseño a medida</span><h1>Tu espacio.<br>Tus reglas.</h1><p>Explorá formas, terminaciones y medidas que acompañen la manera en que vivís. Seleccioná un modelo para armar una propuesta personalizada.</p><a class="button" href="#productos">Elegir un modelo ↗</a></div></section><section class="section steps"><article><h3>Elegí el ambiente</h3><p>Recorré las colecciones y encontrá una idea.</p></article><article><h3>Personalizá</h3><p>Seleccioná material, color y dimensiones.</p></article><article><h3>Prepará tu consulta</h3><p>Generá un resumen del diseño que imaginás.</p></article></section>`;}
+function contact(){return `<section class="section page contact"><div><span class="eyebrow">Hablemos de diseño</span><h1>Contanos tu idea.</h1><p>Armá el resumen de tu proyecto para compartirlo. Esta demostración no envía mensajes automáticamente.</p></div><form id="contact-form" class="form-card"><label>Nombre<input name="name" required autocomplete="name" maxlength="100"></label><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Tu proyecto<textarea name="message" rows="6" required maxlength="2000">${esc(quote)}</textarea></label><button class="button" type="submit">Generar consulta ↗</button><div id="contact-result" aria-live="polite"></div></form></section>`;}
+function render(){const current=route();if(previousRoute!==current){query='';sort='default';if(previousRoute==='cocina'||current==='cocina')filter='todos';}previousRoute=current;main.innerHTML=current==='inicio'?home():current==='conocenos'?studio():current==='contacto'?contact():catalog(current);if(['productos','cocina','favoritos'].includes(current))updateCatalog();document.querySelectorAll('#nav a').forEach(a=>{if(a.hash==='#'+current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});$('#nav').classList.remove('open');$('#menu-toggle').setAttribute('aria-expanded','false');}
+function detail(id){const p=productById(id);if(!p)return;const buy=p.category==='cocina'&&route()==='cocina';$('#detail-content').innerHTML=`<img class="detail-photo" src="${esc(p.imagen)}" alt="${esc(p.nombre)}"><div class="detail-body"><span class="eyebrow">${categoryLabel(p.category)}</span><h2>${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p>${buy?`<div class="detail-price">${money(p.precio)} <button class="button" data-add="${esc(p.id)}">Agregar a la bolsa</button></div>`:p.category==='cocina'?'<a class="text-link" href="#cocina" data-navigate>Ver colección cocina →</a>':''}<h3>Personalizá tu mueble</h3><form id="customize" data-id="${esc(p.id)}"><div class="form-grid"><label>Material<select name="material"><option>Melamina</option><option>Madera natural</option><option>MDF laqueado</option><option>A definir</option></select></label><label>Terminación<select name="finish"><option>Roble</option><option>Blanco</option><option>Nogal</option><option>Grafito</option><option>A definir</option></select></label></div><div class="form-grid dimensions">${['Ancho','Alto','Profundidad'].map(x=>`<label>${x} (cm)<input type="number" min="1" max="1000" step="0.1" name="${x}" placeholder="A definir"></label>`).join('')}</div><button class="button outline" type="submit">Preparar consulta a medida ↗</button></form></div>`;$('#detail-dialog').showModal();}
+function cartView(){const target=$('#cart-content');target.innerHTML=cart.length?`<div class="cart-items">${cart.map(item=>{const p=productById(item.id);return `<article class="cart-item"><img src="${esc(p.imagen)}" alt=""><div><h3>${esc(p.nombre)}</h3><p>${money(p.precio)} por unidad</p><div class="quantity"><button data-qty="-1" data-id="${esc(p.id)}" aria-label="Restar unidad">−</button><span>${item.quantity}</span><button data-qty="1" data-id="${esc(p.id)}" aria-label="Sumar unidad">+</button><button class="text-button" data-remove="${esc(p.id)}">Quitar</button></div></div></article>`;}).join('')}</div><div class="cart-summary"><div><strong>Subtotal</strong><strong>${money(subtotal(cart,products))}</strong></div><p>Precios de demostración. Esta operación no realiza pagos ni pedidos.</p><button data-checkout class="button">Simular compra</button></div>`:'<div class="empty"><h3>Tu bolsa está vacía</h3><p>Descubrí la colección de cocinas.</p><a href="#cocina" data-navigate class="button">Explorar cocinas</a></div>';}
+function download(content,name){const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;if('close'in d){b.closest('dialog').close();return;}if('navigate'in d)b.closest('dialog')?.close();if(d.category){filter=d.category;query='';if(route()==='productos')render();else location.hash='productos';}if(d.filter){filter=d.filter;updateCatalog();}if('reset'in d){query='';filter='todos';$('#search').value='';updateCatalog();}if(d.detail)detail(d.detail);if(d.favorite){const id=String(d.favorite);favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();if(route()==='inicio')render();else updateCatalog();notify(favorites.includes(id)?'Guardado en favoritos':'Eliminado de favoritos');}if(d.add){const p=productById(d.add);if(p?.category==='cocina'&&route()==='cocina'){cart=changeQuantity(cart,p.id,1);save();notify('Agregado a tu bolsa');}}if(d.qty||d.remove){const p=productById(d.id||d.remove);if(p){cart=changeQuantity(cart,p.id,d.remove?-99:Number(d.qty));save();cartView();}}if('checkout'in d){const summary=cart.map(item=>`${item.quantity} × ${productById(item.id).nombre}`).join('\n')+'\nSubtotal: '+money(subtotal(cart,products));$('#cart-content').innerHTML='<div class="empty"><h3>Simulación completada</h3><p>No se realizó ningún pedido ni cobro. Tu bolsa se conserva.</p><button class="button outline" id="download-order">Descargar resumen</button><button class="text-button" id="back-cart">Volver a la bolsa</button></div>';$('#download-order').onclick=()=>download('Armando Arte · SIMULACIÓN\n'+summary,'armando-arte-simulacion.txt');$('#back-cart').onclick=cartView;}});
+document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;updateCatalog();}});document.addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;updateCatalog();}});
+document.addEventListener('submit',e=>{if(e.target.id==='customize'){e.preventDefault();const f=new FormData(e.target),p=productById(e.target.dataset.id);quote=`Modelo: ${p.nombre}\nMaterial: ${f.get('material')}\nTerminación: ${f.get('finish')}\n${['Ancho','Alto','Profundidad'].map(x=>x+': '+(f.get(x)?f.get(x)+' cm':'A definir')).join('\n')}`;$('#detail-dialog').close();location.hash='contacto';}if(e.target.id==='contact-form'){e.preventDefault();const f=new FormData(e.target);const summary=`Armando Arte · Consulta\nNombre: ${f.get('name')}\nEmail: ${f.get('email')}\n\n${f.get('message')}`;$('#contact-result').innerHTML='<p>Tu consulta está lista para descargar. No se envió ningún mensaje.</p><button class="button outline" type="button" id="download-query">Descargar consulta</button>';$('#download-query').onclick=()=>download(summary,'armando-arte-consulta.txt');}});
+$('#menu-toggle').onclick=()=>{const opened=$('#nav').classList.toggle('open');$('#menu-toggle').setAttribute('aria-expanded',opened);};$('#cart-button').onclick=()=>{cartView();$('#cart-dialog').showModal();};$('#favorites-button').onclick=()=>{filter='todos';location.hash='favoritos';};document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}}));
+window.addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});window.scrollTo(0,0);});
+try{const data=await Promise.all(['./js/data/cocina.json','./js/data/catalogo.json'].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error('No se pudo cargar el catálogo');return r.json();}));products=[...data[0].map(p=>({...p,category:'cocina'})),...data[1]];cart=normalizeCart(readStorage('aa-cart-v2',readStorage('carrito',[])),products);const stored=readStorage('aa-favorites-v2',[]);favorites=Array.isArray(stored)?[...new Set(stored.map(String).filter(id=>productById(id)))]:[];save();render();}catch{main.innerHTML='<section class="section page"><h1>No pudimos cargar las colecciones.</h1><p>Actualizá la página para intentarlo nuevamente.</p><button class="button" onclick="location.reload()">Reintentar</button></section>';}
