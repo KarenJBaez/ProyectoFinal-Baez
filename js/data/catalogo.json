@@ -1,0 +1,13 @@
+[
+{"id":"b1","category":"bano","nombre":"Vanitory flotante","descripcion":"Mueble para baño con guardado integrado.","imagen":"./IMG/Vanitory 1.png"},
+{"id":"b2","category":"bano","nombre":"Vanitory con guardado","descripcion":"Una alternativa funcional para organizar el baño.","imagen":"./IMG/Vanitory 2.png"},
+{"id":"h1","category":"habitacion","nombre":"Vestidor abierto","descripcion":"Organización de prendas y accesorios.","imagen":"./IMG/Vestidor 1.jpg"},
+{"id":"h2","category":"habitacion","nombre":"Vestidor a medida","descripcion":"Soluciones de guardado adaptables al espacio.","imagen":"./IMG/Vestidor 2.jpg"},
+{"id":"h3","category":"habitacion","nombre":"Mesa de luz","descripcion":"Un complemento para el dormitorio.","imagen":"./IMG/Mesitadeluz.png"},
+{"id":"o1","category":"oficina","nombre":"Escritorio","descripcion":"Una superficie de trabajo para el hogar.","imagen":"./IMG/escritorio 1.jpg"},
+{"id":"o2","category":"oficina","nombre":"Escritorio con guardado","descripcion":"Diseño pensado para organizar el espacio de trabajo.","imagen":"./IMG/escritorio 2.jpg"},
+{"id":"a1","category":"aberturas","nombre":"Puerta interior","descripcion":"Una alternativa para completar tus ambientes.","imagen":"./IMG/Puerta 1.png"},
+{"id":"a2","category":"aberturas","nombre":"Puerta de diseño","descripcion":"Consultá opciones de terminación y medidas.","imagen":"./IMG/Puerta 2.png"},
+{"id":"r1","category":"living","nombre":"Rack para TV","descripcion":"Mueble para organizar equipos y accesorios.","imagen":"./IMG/rack 1.png"},
+{"id":"r2","category":"living","nombre":"Rack de living","descripcion":"Diseño y guardado para el área social.","imagen":"./IMG/rack 2.png"}
+]
