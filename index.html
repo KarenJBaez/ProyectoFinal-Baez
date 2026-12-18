@@ -6,8 +6,8 @@
 <title>Armando Arte | Muebles & diseño</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/new.css">
-<script type="module" src="js/main.js"></script>
+<link rel="stylesheet" href="css/new.css?v=20261218-2">
+<script type="module" src="js/main.js?v=20261218-2" onerror="document.getElementById('contenido').innerHTML='<p class=loading>No se pudo cargar la colección. Actualizá la página e intentá nuevamente.</p>'"></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -17,7 +17,7 @@
 <nav id="nav" aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#productos">Colecciones</a><a href="#cocina">Cocinas</a><a href="#conocenos">A medida</a><a href="#contacto">Contacto</a></nav>
 <div class="header-actions"><button class="icon-button" id="favorites-button" aria-label="Ver favoritos">♡ <span id="favorite-count">0</span></button><button class="icon-button" id="cart-button" aria-label="Abrir carrito">Bolsa <span id="cart-count">0</span></button></div>
 </div></header>
-<main id="contenido" tabindex="-1"><p class="loading">Cargando colección…</p></main>
+<main id="contenido" tabindex="-1"><p class="loading">Cargando colección…</p><noscript>Activá JavaScript para ver el catálogo y el carrito.</noscript></main>
 <footer><div class="footer-inner"><a class="brand" href="#inicio">armando<span>arte.</span></a><p>Diseño y funcionalidad para cada espacio.</p><div><a href="#productos">Colecciones</a><a href="#contacto">Consultas</a></div></div><div class="footer-bottom">Proyecto de ecommerce · Demostración sin pagos ni envío de pedidos.</div></footer>
 <dialog id="detail-dialog" class="detail-dialog"><button class="close" data-close aria-label="Cerrar detalle">×</button><div id="detail-content"></div></dialog>
 <dialog id="cart-dialog" class="drawer"><div class="drawer-head"><h2>Tu bolsa</h2><button class="close" data-close aria-label="Cerrar bolsa">×</button></div><div id="cart-content"></div></dialog>
